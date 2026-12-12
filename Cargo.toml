@@ -1,0 +1,30 @@
+[package]
+name = "pam_sshca_loginuid"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "MIT OR Apache-2.0"
+description = "A PAM module that sets the audit loginuid from the username in an SSH client certificate"
+repository = "https://github.com/mattmix/pam_sshca_loginuid"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+libc = "0.2"
+pam-stack = { git = "https://github.com/mattmix/pam-stack", rev = "4c06d3c7639b413461b060396ca750a4bf2387f6" }
+# Only what is needed to read a certificate. sshd has checked the signature.
+ssh-key = { version = "0.7", default-features = false, features = ["alloc", "ecdsa"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+# A panic must unwind, so that pam-stack can turn it into a refused login.
+# Never set panic = "abort".
+[profile.release]
+strip = true
+overflow-checks = true
