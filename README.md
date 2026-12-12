@@ -35,7 +35,16 @@ shows how to issue short-lived ones with OpenBao and single sign-on.
 Keep a root shell open until you have seen a new login work. A mistake can lock
 you out.
 
-**1. Build.** On the oldest release you deploy to:
+**1. Install the module.** Download the RPM for your release and processor from
+[Releases](https://github.com/mattmix/pam_sshca_loginuid/releases), and
+`SHA256SUMS` with it. The packages are not signed.
+
+```sh
+rpm=pam_sshca_loginuid-0.1.0-1.el9.x86_64.rpm
+grep -F "  $rpm" SHA256SUMS | sha256sum --check && dnf install "./$rpm"
+```
+
+Or build it yourself, on the oldest release you deploy to:
 
 ```sh
 dnf install cargo gcc git pam-devel
@@ -44,6 +53,10 @@ install -m 755 target/release/libpam_sshca_loginuid.so \
     /usr/lib64/security/pam_sshca_loginuid.so
 restorecon /usr/lib64/security/pam_sshca_loginuid.so
 ```
+
+Installing it changes nothing yet. **To remove it later, first take its line out of
+`/etc/pam.d/sshd`.** With the line there but not the module, nobody can log in over
+SSH.
 
 **2. Tell sshd to trust your CA,** in `/etc/ssh/sshd_config.d/10-ssh-ca.conf`, or
 in `/etc/ssh/sshd_config` on Rocky 8:
@@ -203,6 +216,21 @@ ways.
 Not tested yet: SELinux in enforcing mode, a running `auditd` with the rules above,
 accounts from SSSD, and single sign-on through a browser. The first two do not work
 in a container.
+
+## Release
+
+Set the version in `Cargo.toml`, run `cargo check` to update `Cargo.lock`, commit,
+and push a tag with the same version:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub then runs the tests, builds an RPM for each Rocky Linux release on x86-64 and
+ARM, logs in with the module from each of them, and publishes them if all of that
+worked. To build the packages for your own processor, in `dist/rpm/`, run
+`scripts/build-rpm.sh`.
 
 The module is written with [pam-stack](https://github.com/mattmix/pam-stack).
 
